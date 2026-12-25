@@ -13,7 +13,7 @@ class AppStrings {
     return AppStrings(code == 'en' ? 'en' : 'ar');
   }
 
-  String get appName => isAr ? 'إسلامي' : 'Islami';
+  String get appName => 'إسلامي Islami';
 
   // Navigation tabs
   String get navPrayer => isAr ? 'الصلاة' : 'Prayer';

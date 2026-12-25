@@ -40,7 +40,7 @@ class IslamiApp extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: settings.isAr ? 'إسلامي' : 'Islami',
+      title: 'إسلامي Islami',
       locale: settings.locale,
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
