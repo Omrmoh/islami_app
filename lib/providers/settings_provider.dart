@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/prayer_day.dart';
@@ -41,7 +42,8 @@ class SettingsProvider extends ChangeNotifier {
       _adhanEnabled[key] = prefs.getBool('adhan_$key') ?? true;
     }
     notifyListeners();
-    await _rescheduleAdhan();
+    // Must not hold back the first frame.
+    unawaited(_rescheduleAdhan());
   }
 
   Future<void> setLanguage(String code) async {

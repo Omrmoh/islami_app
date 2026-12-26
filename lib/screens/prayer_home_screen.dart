@@ -6,6 +6,7 @@ import '../l10n/app_strings.dart';
 import '../providers/settings_provider.dart';
 import '../services/audio_queue_service.dart';
 import '../services/prayer_service.dart';
+import '../theme/app_theme.dart';
 import 'settings_screen.dart';
 
 class PrayerHomeScreen extends StatefulWidget {
@@ -59,6 +60,11 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
     return '${hours}h ${mins}m';
   }
 
+  String _formatTime(DateTime time, bool isAr) {
+    final text = DateFormat('hh:mm a').format(time);
+    return isAr ? text.replaceFirst('AM', 'ص').replaceFirst('PM', 'م') : text;
+  }
+
   Future<void> _handleAdhkarPlay(BuildContext context, bool isMorning) async {
     final s = AppStrings.of(context);
     final audio = context.read<AudioQueueService>();
@@ -84,7 +90,6 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
     final prayers = PrayerService.instance.calculateToday(city);
     final next = PrayerService.instance.nextPrayer(city);
     final remaining = next.time.difference(DateTime.now());
-    final timeFmt = DateFormat('hh:mm a');
     final primary = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
@@ -119,7 +124,8 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: primary,
+              // The dark theme's lighter emerald is too pale behind white text.
+              color: AppTheme.primaryEmerald,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -129,9 +135,11 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                   children: [
                     const Icon(Icons.location_on, color: Colors.white70, size: 20),
                     const SizedBox(width: 6),
-                    Text(
-                      city.label(s.isAr),
-                      style: const TextStyle(color: Colors.white70, fontSize: 16),
+                    Expanded(
+                      child: Text(
+                        city.label(s.isAr),
+                        style: const TextStyle(color: Colors.white70, fontSize: 16),
+                      ),
                     ),
                   ],
                 ),
@@ -145,11 +153,14 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // Wraps on narrow screens and with a large system font.
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      timeFmt.format(next.time),
+                      _formatTime(next.time, s.isAr),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
@@ -178,9 +189,11 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                   children: [
                     const Icon(Icons.offline_bolt, color: Colors.white70, size: 18),
                     const SizedBox(width: 6),
-                    Text(
-                      s.offlineCalculated,
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                    Expanded(
+                      child: Text(
+                        s.offlineCalculated,
+                        style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
@@ -198,7 +211,7 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                 child: _AdhkarAudioCard(
                   icon: Icons.wb_sunny_rounded,
                   title: s.morningAdhkar,
-                  hasFile: audio.morningAdhkarPath != null,
+                  hasFile: audio.hasAdhkarAudio(isMorning: true),
                   onPlay: () => _handleAdhkarPlay(context, true),
                   onPick: () => audio.pickAdhkarAudio(isMorning: true),
                   pickTooltip: s.pickCustomAdhkarAudio,
@@ -209,7 +222,7 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                 child: _AdhkarAudioCard(
                   icon: Icons.nights_stay_rounded,
                   title: s.eveningAdhkar,
-                  hasFile: audio.eveningAdhkarPath != null,
+                  hasFile: audio.hasAdhkarAudio(isMorning: false),
                   onPlay: () => _handleAdhkarPlay(context, false),
                   onPick: () => audio.pickAdhkarAudio(isMorning: false),
                   pickTooltip: s.pickCustomAdhkarAudio,
@@ -239,7 +252,7 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      timeFmt.format(entry.time),
+                      _formatTime(entry.time, s.isAr),
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                     ),
                     if (entry.isFard) ...[

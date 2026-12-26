@@ -41,44 +41,35 @@ class AppStrings {
 
   // Quran Audio Screen
   String get quranAudioTitle => isAr ? 'القرآن الكريم مسموع' : 'Quran Audio';
-  String get reciterHusary => isAr ? 'الشيخ محمود خليل الحصري' : 'Mahmoud Khalil Al-Husary';
-  String get reciterHusaryShort => isAr ? 'الحصري' : 'Al-Husary';
-  String get reciterDosari => isAr ? 'الشيخ ياسر الدوسري' : 'Yasser Al-Dosari';
-  String get reciterDosariShort => isAr ? 'ياسر الدوسري' : 'Yasser Al-Dosari';
   String get searchSurah => isAr ? 'ابحث باسم السورة أو رقمها...' : 'Search surah name or number...';
   String get play => isAr ? 'تشغيل' : 'Play';
   String get pause => isAr ? 'إيقاف' : 'Pause';
   String get addToQueue => isAr ? 'أضف للقائمة' : 'Add to Queue';
   String get addedToQueue => isAr ? 'تمت الإضافة لقائمة التشغيل' : 'Added to queue';
-  String get downloadOffline => isAr ? 'تحميل بدون نت' : 'Save Offline';
-  String get downloaded => isAr ? 'محمّل بدون نت' : 'Saved Offline';
-  String get downloading => isAr ? 'جاري التحميل...' : 'Downloading...';
+  String get chooseReciter => isAr ? 'اختر القارئ' : 'Choose reciter';
+  String get surahsReady => isAr ? 'سورة جاهزة بدون نت' : 'surahs ready offline';
+  String get notBundledYet => isAr ? 'الملف الصوتي غير مضاف' : 'Audio not included';
   String get ayahsLabel => isAr ? 'آية' : 'ayahs';
   String get meccan => isAr ? 'مكية' : 'Meccan';
   String get medinan => isAr ? 'مدنية' : 'Medinan';
-  String get internetNeededFirstTime => isAr
-      ? 'الإنترنت مطلوب مرة واحدة فقط لتحميل السورة أو الاستماع المباشر.'
-      : 'Internet is only needed once to download or stream a surah.';
 
   // Written Quran Screen
   String get mushafTitle => isAr ? 'المصحف الشريف' : 'Written Quran';
   String get fontSize => isAr ? 'حجم الخط' : 'Font Size';
   String get bookmark => isAr ? 'حفظ علامة' : 'Bookmark';
   String get bookmarked => isAr ? 'تم حفظ العلامة' : 'Bookmarked';
-  String get loadFullSurah => isAr ? 'تحميل نص السورة (مرة واحدة)' : 'Download Surah Text (Once)';
-  String get downloadAllMushaf => isAr ? 'تحميل المصحف كاملاً بدون نت' : 'Download Full Quran Offline';
-  String get surahNotCachedYet => isAr
-      ? 'هذه السورة غير محفوظة بعد على جهازك. اضغط لتحميلها مرة واحدة وتبقى متاحة بدون إنترنت دائماً.'
-      : 'This surah is not cached yet. Tap below to download it once for permanent offline reading.';
 
   // Books & Adhkar Library
   String get booksTitle => isAr ? 'الكتب والأذكار' : 'Books & Adhkar';
   String get riyadBook => isAr ? 'رياض الصالحين' : 'Riyad al-Salihin';
   String get riyadAuthor => isAr ? 'الإمام النووي' : 'Imam Al-Nawawi';
   String get maqalidBook => isAr ? 'مقاليد السماوات والأرض' : 'Maqalid al-Samawat wal-Ard';
-  String get maqalidSubtitle => isAr ? 'أدعية وأذكار • يدعم الاستيراد' : 'Supplications • Import supported';
-  String get downloadFullBook => isAr ? 'تحميل الكتاب الكامل (بدون نت)' : 'Download Full Book (Offline)';
+  String get maqalidSubtitle => isAr ? 'محمد يونس البالنبوري' : 'Muhammad Yunus al-Balanburi';
   String get importBookFile => isAr ? 'استيراد نسخة الكتاب (.txt / .json)' : 'Import Book Copy (.txt / .json)';
+  String get importFailed => isAr
+      ? 'تعذر فتح الملف. اختر ملف .txt أو .json فيه نص الكتاب.'
+      : 'Could not read this file. Pick a .txt or .json file with the book text.';
+  String get restoreBook => isAr ? 'رجوع للنسخة الأصلية' : 'Restore original';
   String get tasbihReset => isAr ? 'تصفير' : 'Reset';
   String get dhikrDone => isAr ? 'تم بحمد الله' : 'Completed';
   String get searchInBook => isAr ? 'ابحث في الكتاب...' : 'Search in book...';
@@ -89,6 +80,7 @@ class AppStrings {
 
   // Nasheeds & Queue Screen
   String get nasheedsQueueTitle => isAr ? 'أناشيدي وقائمة التشغيل' : 'My Nasheeds & Queue';
+  String get bundledNasheeds => isAr ? 'أناشيد التطبيق' : 'Included Nasheeds';
   String get myNasheeds => isAr ? 'أناشيدي المحفوظة' : 'My Custom Audio';
   String get playQueue => isAr ? 'قائمة التشغيل' : 'Play Queue';
   String get addNasheed => isAr ? 'إضافة مقطع صوتي من الهاتف' : 'Add Audio File from Device';
@@ -98,8 +90,8 @@ class AppStrings {
       ? 'قائمة التشغيل فارغة.\nأضف سوراً أو أذكاراً أو أناشيدك الخاصة.'
       : 'Your queue is empty.\nAdd Quran surahs, Adhkar, or your own nasheeds.';
   String get emptyNasheeds => isAr
-      ? 'لم تضف أي أناشيد بعد.\nاضغط الزر بالأسفل لاختيار ملفات صوتية (MP3, M4A, WAV) من جهازك.'
-      : 'No custom audio yet.\nTap below to pick audio files (MP3, M4A, WAV) from your device.';
+      ? 'لم تضف أي أناشيد بعد.\nاضغط الزر بالأعلى لاختيار ملفات صوتية (MP3, M4A, WAV) من جهازك.'
+      : 'No custom audio yet.\nTap the button above to pick audio files (MP3, M4A, WAV) from your device.';
   String get shuffle => isAr ? 'عشوائي' : 'Shuffle';
   String get repeat => isAr ? 'تكرار' : 'Repeat';
   String get dragToReorder => isAr ? 'اسحب لإعادة الترتيب' : 'Drag to reorder';
@@ -114,8 +106,8 @@ class AppStrings {
   String get systemMode => isAr ? 'تلقائي حسب الجهاز' : 'System Default';
   String get cityForPrayer => isAr ? 'المدينة لحساب المواقيت' : 'City for Prayer Times';
   String get offlineStorage => isAr ? 'الذاكرة والملفات المحفوظة' : 'Offline Storage & Cache';
-  String get clearAudioCache => isAr ? 'مسح الصوتيات المحمّلة' : 'Clear Downloaded Audio';
-  String get savedFilesCount => isAr ? 'ملفات محمّلة بدون نت' : 'Offline downloaded files';
+  String get clearAudioCache => isAr ? 'مسح تحميلات النسخة القديمة' : 'Clear old downloads';
+  String get bundledFilesCount => isAr ? 'ملف صوتي داخل التطبيق' : 'audio files inside the app';
   String get performanceNote => isAr
       ? 'تم تحسين التطبيق لاستهلاك أقل طاقة وذاكرة للعمل بسلاسة على الأجهزة الضعيفة.'
       : 'Optimized for low battery, low RAM, and smooth use on older Android devices.';

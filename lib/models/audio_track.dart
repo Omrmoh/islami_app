@@ -3,6 +3,7 @@ enum AudioTrackType {
   adhkarMorning,
   adhkarEvening,
   customNasheed,
+  bundledNasheed,
 }
 
 class AudioTrack {
@@ -12,7 +13,7 @@ class AudioTrack {
   final String subtitleAr;
   final String subtitleEn;
   final AudioTrackType type;
-  /// Can be a local file path, an asset path (asset:...), or an HTTPS URL.
+  /// Either a bundled asset (asset:...) or a local file path.
   final String source;
   final bool isLocalFile;
 
@@ -29,6 +30,17 @@ class AudioTrack {
 
   String title(bool isAr) => isAr ? titleAr : titleEn;
   String subtitle(bool isAr) => isAr ? subtitleAr : subtitleEn;
+
+  AudioTrack withSource(String source) => AudioTrack(
+        id: id,
+        titleAr: titleAr,
+        titleEn: titleEn,
+        subtitleAr: subtitleAr,
+        subtitleEn: subtitleEn,
+        type: type,
+        source: source,
+        isLocalFile: isLocalFile,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,

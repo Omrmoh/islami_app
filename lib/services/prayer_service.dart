@@ -13,11 +13,12 @@ class PrayerService {
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  int _scheduleRun = 0;
 
   Future<void> initNotifications() async {
     if (_initialized) return;
     tz.initializeTimeZones();
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('ic_notification');
     const iosInit = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -28,13 +29,22 @@ class PrayerService {
     _initialized = true;
   }
 
-  List<PrayerEntry> calculateToday(CityPreset city) {
+  /// Android 13+ shows no notification at all until the user grants this.
+  Future<void> requestPermission() async {
+    await initNotifications();
+    await _notifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  }
+
+  List<PrayerEntry> calculateToday(CityPreset city) => calculateFor(city, DateTime.now());
+
+  List<PrayerEntry> calculateFor(CityPreset city, DateTime day) {
     final coords = Coordinates(city.lat, city.lng);
-    final params = CalculationMethod.egyptian.getParameters();
+    final params = _methodFor(city).getParameters();
     params.madhab = Madhab.shafi;
 
-    final now = DateTime.now();
-    final date = DateComponents(now.year, now.month, now.day);
+    final date = DateComponents(day.year, day.month, day.day);
     final pt = PrayerTimes(coords, date, params);
 
     return [
@@ -47,43 +57,55 @@ class PrayerService {
     ];
   }
 
+  /// Each country announces its prayers by its own calculation authority.
+  CalculationMethod _methodFor(CityPreset city) => switch (city.id) {
+        'makkah' || 'madinah' || 'riyadh' => CalculationMethod.umm_al_qura,
+        'dubai' => CalculationMethod.dubai,
+        'london' => CalculationMethod.muslim_world_league,
+        _ => CalculationMethod.egyptian,
+      };
+
   PrayerEntry nextPrayer(CityPreset city) {
     final now = DateTime.now();
     final today = calculateToday(city).where((e) => e.isFard).toList();
     for (final entry in today) {
       if (entry.time.isAfter(now)) return entry;
     }
-    // Wrap to tomorrow's Fajr
-    final tomorrow = now.add(const Duration(days: 1));
-    final coords = Coordinates(city.lat, city.lng);
-    final params = CalculationMethod.egyptian.getParameters();
-    params.madhab = Madhab.shafi;
-    final pt = PrayerTimes(
-      coords,
-      DateComponents(tomorrow.year, tomorrow.month, tomorrow.day),
-      params,
-    );
-    return PrayerEntry(key: 'fajr', time: pt.fajr.toLocal(), isFard: true);
+    return calculateFor(city, DateTime(now.year, now.month, now.day + 1)).first;
   }
+
+  /// Days scheduled ahead with their own times; refreshed on every app start.
+  /// 12 days x 5 prayers stays below the iOS limit of 64 pending notifications.
+  static const int _daysAhead = 12;
 
   Future<void> scheduleDailyAdhan({
     required CityPreset city,
     required Map<String, bool> enabledPrayers,
     required bool isAr,
   }) async {
+    final run = ++_scheduleRun;
     await initNotifications();
     await _notifications.cancelAll();
 
-    final entries = calculateToday(city).where((e) => e.isFard).toList();
+    // Inexact alarms can arrive several minutes late while the phone is asleep.
+    final canBeExact = await _notifications
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            ?.canScheduleExactNotifications() ??
+        false;
+
     final now = DateTime.now();
+    final entries = [
+      for (int d = 0; d < _daysAhead; d++)
+        ...calculateFor(city, DateTime(now.year, now.month, now.day + d)).where((e) => e.isFard),
+    ];
     int id = 100;
 
     for (final entry in entries) {
+      // A newer request (city or toggle change) replaced this one.
+      if (run != _scheduleRun) return;
       if (enabledPrayers[entry.key] == false) continue;
-      DateTime scheduled = entry.time;
-      if (scheduled.isBefore(now)) {
-        scheduled = scheduled.add(const Duration(days: 1));
-      }
+      final scheduled = entry.time;
+      if (!scheduled.isAfter(now)) continue;
 
       final name = _prayerLabel(entry.key, isAr);
       final title = isAr ? 'حان وقت صلاة $name' : 'Time for $name Prayer';
@@ -108,10 +130,11 @@ class PrayerService {
         body,
         tzTime,
         const NotificationDetails(android: androidDetails, iOS: iosDetails),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: canBeExact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
       );
     }
   }

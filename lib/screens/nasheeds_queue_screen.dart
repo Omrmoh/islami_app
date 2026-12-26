@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
+import '../models/audio_track.dart';
 import '../services/audio_queue_service.dart';
+import '../services/bundled_audio_service.dart';
 
 class NasheedsQueueScreen extends StatefulWidget {
   const NasheedsQueueScreen({super.key});
@@ -30,6 +32,7 @@ class _NasheedsQueueScreenState extends State<NasheedsQueueScreen>
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final audio = context.watch<AudioQueueService>();
+    final bundled = BundledAudioService.instance.nasheeds;
 
     return Scaffold(
       appBar: AppBar(
@@ -37,8 +40,11 @@ class _NasheedsQueueScreenState extends State<NasheedsQueueScreen>
         bottom: TabBar(
           controller: _tabs,
           tabs: [
-            Tab(icon: const Icon(Icons.queue_music), text: '${s.playQueue} (${audio.queue.length})'),
-            Tab(icon: const Icon(Icons.library_music), text: '${s.myNasheeds} (${audio.customNasheeds.length})'),
+            for (final (icon, label) in [
+              (Icons.queue_music, '${s.playQueue} (${audio.queue.length})'),
+              (Icons.library_music, '${s.myNasheeds} (${bundled.length + audio.customNasheeds.length})'),
+            ])
+              Tab(icon: Icon(icon), child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
           ],
         ),
       ),
@@ -162,7 +168,7 @@ class _NasheedsQueueScreenState extends State<NasheedsQueueScreen>
                 ),
               ),
               Expanded(
-                child: audio.customNasheeds.isEmpty
+                child: bundled.isEmpty && audio.customNasheeds.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(28),
@@ -173,59 +179,73 @@ class _NasheedsQueueScreenState extends State<NasheedsQueueScreen>
                           ),
                         ),
                       )
-                    : ListView.builder(
+                    : ListView(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: audio.customNasheeds.length,
-                        itemBuilder: (context, index) {
-                          final track = audio.customNasheeds[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.music_note),
-                              ),
-                              title: Text(
-                                track.title(s.isAr),
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                              ),
-                              subtitle: Text(track.subtitle(s.isAr)),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: s.addToQueue,
-                                    icon: const Icon(Icons.playlist_add, size: 28),
-                                    onPressed: () {
-                                      audio.addToQueue(track);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(s.addedToQueue)),
-                                      );
-                                    },
-                                  ),
-                                  IconButton(
-                                    tooltip: s.play,
-                                    icon: Icon(
-                                      Icons.play_circle_fill,
-                                      size: 32,
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
-                                    onPressed: () => audio.playTrackNow(track),
-                                  ),
-                                  IconButton(
-                                    tooltip: s.remove,
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => audio.removeCustomNasheed(track.id),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                        children: [
+                          if (bundled.isNotEmpty) _sectionTitle(context, s.bundledNasheeds),
+                          for (final track in bundled) _nasheedCard(context, s, audio, track),
+                          if (audio.customNasheeds.isNotEmpty)
+                            _sectionTitle(context, s.myNasheeds),
+                          for (final track in audio.customNasheeds)
+                            _nasheedCard(context, s, audio, track, removable: true),
+                        ],
                       ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      );
+
+  Widget _nasheedCard(
+    BuildContext context,
+    AppStrings s,
+    AudioQueueService audio,
+    AudioTrack track, {
+    bool removable = false,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.music_note)),
+        title: Text(
+          track.title(s.isAr),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(track.subtitle(s.isAr)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: s.addToQueue,
+              icon: const Icon(Icons.playlist_add, size: 28),
+              onPressed: () {
+                audio.addToQueue(track);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(s.addedToQueue)),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: s.play,
+              color: Theme.of(context).colorScheme.primary,
+              icon: const Icon(Icons.play_circle_fill, size: 32),
+              onPressed: () => audio.playTrackNow(track),
+            ),
+            if (removable)
+              IconButton(
+                tooltip: s.remove,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => audio.removeCustomNasheed(track.id),
+              ),
+          ],
+        ),
       ),
     );
   }

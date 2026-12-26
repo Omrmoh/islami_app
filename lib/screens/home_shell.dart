@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../services/audio_queue_service.dart';
+import '../services/prayer_service.dart';
+import '../theme/app_theme.dart';
 import 'books_library_screen.dart';
 import 'nasheeds_queue_screen.dart';
 import 'player_screen.dart';
@@ -19,6 +21,18 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await PrayerService.instance.requestPermission();
+      } catch (e) {
+        debugPrint('Notification permission request failed: $e');
+      }
+    });
+  }
 
   static const List<Widget> _pages = [
     PrayerHomeScreen(),
@@ -44,7 +58,7 @@ class _HomeShellState extends State<HomeShell> {
         children: [
           if (track != null)
             Material(
-              color: Theme.of(context).colorScheme.primary,
+              color: AppTheme.primaryEmerald,
               child: InkWell(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const PlayerScreen()),

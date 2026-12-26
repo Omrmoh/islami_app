@@ -1,7 +1,7 @@
 name: islami
 description: "إسلامي Islami - Lightweight offline-first Islamic app for Android & iOS (Quran, Adhan, Adhkar, Books, Custom Nasheeds & Queue)"
 publish_to: "none"
-version: 1.0.0+1
+version: 1.1.0+5000
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -14,9 +14,8 @@ dependencies:
   provider: ^6.1.2
   shared_preferences: ^2.3.2
   path_provider: ^2.1.4
-  http: ^1.2.2
-  dio: ^5.7.0
   just_audio: ^0.10.5
+  just_audio_background: ^0.0.1-beta.17
   file_picker: ^8.1.4
   adhan: ^2.0.0+1
   flutter_local_notifications: ^18.0.1
@@ -41,5 +40,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
-    - assets/audio/
+    - assets/audio/quran/maher/
+    - assets/audio/quran/dosari/
+    - assets/audio/quran/husary/
+    - assets/audio/adhkar/
+    - assets/audio/nasheeds/
     - assets/images/
+  fonts:
+    # Covers every Quranic mark, which system fonts on Android and iOS do not
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

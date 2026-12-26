@@ -183,63 +183,65 @@ class _AdhkarListScreenState extends State<AdhkarListScreen> {
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _items.length,
-        itemBuilder: (context, index) {
-          final item = _items[index];
-          final left = _remaining[item.id] ?? item.count;
-          final done = left == 0;
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            color: done ? primary.withOpacity(0.10) : null,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                if (left > 0) setState(() => _remaining[item.id] = left - 1);
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        item.textAr,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.85),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      s.isAr ? item.benefitAr : item.benefitEn,
-                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 14),
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: done ? primary : primary.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+      body: SafeArea(
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _items.length,
+          itemBuilder: (context, index) {
+            final item = _items[index];
+            final left = _remaining[item.id] ?? item.count;
+            final done = left == 0;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              color: done ? primary.withOpacity(0.10) : null,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  if (left > 0) setState(() => _remaining[item.id] = left - 1);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Directionality(
+                        textDirection: TextDirection.rtl,
                         child: Text(
-                          done ? '✓ ${s.dhikrDone}' : '$left / ${item.count}',
-                          style: TextStyle(
-                            color: done ? Colors.white : primary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                          item.textAr,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.85),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.isAr ? item.benefitAr : item.benefitEn,
+                        style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 14),
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: done ? primary : primary.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            done ? '✓ ${s.dhikrDone}' : '$left / ${item.count}',
+                            style: TextStyle(
+                              color: done ? Theme.of(context).colorScheme.onPrimary : primary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

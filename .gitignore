@@ -31,6 +31,9 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+
+# Original recordings; the app ships the compressed copies in assets/audio
+/quran/
 /coverage/
 
 # Symbolication related

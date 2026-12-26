@@ -5,6 +5,7 @@ import '../models/surah.dart';
 import '../providers/bookmarks_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/quran_data_service.dart';
+import '../utils/arabic_search.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   const QuranReaderScreen({super.key});
@@ -16,8 +17,6 @@ class QuranReaderScreen extends StatefulWidget {
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
   List<SurahMeta> _surahs = [];
   String _query = '';
-  bool _downloadingAll = false;
-  double _downloadProgress = 0;
 
   @override
   void initState() {
@@ -30,61 +29,24 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     if (mounted) setState(() => _surahs = list);
   }
 
-  Future<void> _downloadAll() async {
-    setState(() {
-      _downloadingAll = true;
-      _downloadProgress = 0.01;
-    });
-    try {
-      await QuranDataService.instance.downloadFullQuranText(
-        onProgress: (p) {
-          if (mounted) setState(() => _downloadProgress = p);
-        },
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).downloaded)),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).internetNeededFirstTime)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _downloadingAll = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final lastSurah = context.watch<BookmarksProvider>().lastSurah;
-    final filtered = _surahs.where((surah) {
-      if (_query.trim().isEmpty) return true;
-      final q = _query.trim().toLowerCase();
-      return surah.nameAr.contains(q) ||
-          surah.nameEn.toLowerCase().contains(q) ||
-          surah.number.toString() == q;
-    }).toList();
+    final query = normalizeArabic(_query).toLowerCase();
+    final filtered = _surahs
+        .where((surah) =>
+            normalizeArabic('سورة ${surah.nameAr}').contains(query) ||
+            surah.nameEn.toLowerCase().contains(query) ||
+            surah.number.toString() == query)
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(s.mushafTitle)),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: _downloadingAll
-                ? LinearProgressIndicator(value: _downloadProgress, minHeight: 8)
-                : OutlinedButton.icon(
-                    onPressed: _downloadAll,
-                    icon: const Icon(Icons.download_for_offline),
-                    label: Text(s.downloadAllMushaf),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: InputDecoration(
                 hintText: s.searchSurah,
@@ -147,9 +109,7 @@ class SurahReadingPage extends StatefulWidget {
 }
 
 class _SurahReadingPageState extends State<SurahReadingPage> {
-  List<Ayah>? _ayahs;
-  bool _loading = true;
-  String? _error;
+  List<String>? _paragraphs;
 
   @override
   void initState() {
@@ -158,36 +118,19 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
   }
 
   Future<void> _loadText() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final cached = await QuranDataService.instance.loadCachedSurahText(widget.surah.number);
-    if (cached != null && cached.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _ayahs = cached;
-          _loading = false;
-        });
-      }
-      return;
+    final ayahs = await QuranDataService.instance.loadSurahText(widget.surah.number);
+    if (mounted) setState(() => _paragraphs = _split(ayahs));
+  }
+
+  /// One paragraph per quarter-hizb (its first ayah starts with ۞), so a long surah
+  /// is laid out as it scrolls into view instead of freezing the screen on open.
+  List<String> _split(List<Ayah> ayahs) {
+    final paragraphs = <List<String>>[];
+    for (final a in ayahs) {
+      if (paragraphs.isEmpty || a.text.startsWith('۞')) paragraphs.add([]);
+      paragraphs.last.add('${a.text} ﴿${a.numberInSurah}﴾');
     }
-    try {
-      final fetched = await QuranDataService.instance.fetchAndCacheSurahText(widget.surah.number);
-      if (mounted) {
-        setState(() {
-          _ayahs = fetched;
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = 'offline';
-          _loading = false;
-        });
-      }
-    }
+    return [for (final p in paragraphs) p.join('  ')];
   }
 
   @override
@@ -221,61 +164,39 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
           ),
         ],
       ),
-      body: _loading
+      body: _paragraphs == null
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.cloud_off, size: 64),
-                      const SizedBox(height: 16),
-                      Text(
-                        s.surahNotCachedYet,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        onPressed: _loadText,
-                        icon: const Icon(Icons.download),
-                        label: Text(s.loadFullSurah),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    if (widget.surah.number != 1 && widget.surah.number != 9)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: Text(
-                          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 26 * settings.fontScale,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    Directionality(
-                      textDirection: TextDirection.rtl,
+          : SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  if (widget.surah.number != 1 && widget.surah.number != 9)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
                       child: Text(
-                        _ayahs!
-                            .map((a) => '${a.text} ﴿${a.numberInSurah}﴾')
-                            .join('  '),
-                        textAlign: TextAlign.justify,
+                        'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 24 * settings.fontScale,
-                          height: 2.0,
+                          fontFamily: 'AmiriQuran',
+                          fontSize: 30 * settings.fontScale,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  for (final paragraph in _paragraphs!)
+                    Text(
+                      paragraph,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.justify,
+                      style: TextStyle(
+                        fontFamily: 'AmiriQuran',
+                        fontSize: 26 * settings.fontScale,
+                        height: 2.4,
+                      ),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 }

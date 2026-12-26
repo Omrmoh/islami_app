@@ -1,15 +1,21 @@
 class BookEntry {
   final int number;
+  final String? titleAr;
   final String textAr;
 
-  const BookEntry({required this.number, required this.textAr});
+  const BookEntry({required this.number, required this.textAr, this.titleAr});
 
   factory BookEntry.fromJson(Map<String, dynamic> json) => BookEntry(
         number: (json['number'] ?? 0) as int,
+        titleAr: json['titleAr'] as String?,
         textAr: (json['textAr'] ?? json['arab'] ?? json['arabic'] ?? '') as String,
       );
 
-  Map<String, dynamic> toJson() => {'number': number, 'textAr': textAr};
+  Map<String, dynamic> toJson() => {
+        'number': number,
+        if (titleAr != null) 'titleAr': titleAr,
+        'textAr': textAr,
+      };
 }
 
 class BookChapter {
@@ -75,6 +81,7 @@ class IslamicBook {
         noteEn: json['noteEn'] as String?,
         chapters: ((json['chapters'] ?? []) as List)
             .map((e) => BookChapter.fromJson(e as Map<String, dynamic>))
+            .where((c) => c.items.isNotEmpty)
             .toList(),
       );
 
