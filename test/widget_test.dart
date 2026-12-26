@@ -1,14 +1,21 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:islami/l10n/app_strings.dart';
 import 'package:islami/models/book_models.dart';
 import 'package:islami/models/prayer_day.dart';
+import 'package:islami/providers/bookmarks_provider.dart';
+import 'package:islami/providers/settings_provider.dart';
+import 'package:islami/screens/quran_reader_screen.dart';
 import 'package:islami/services/books_service.dart';
 import 'package:islami/services/bundled_audio_service.dart';
 import 'package:islami/services/prayer_service.dart';
 import 'package:islami/services/quran_data_service.dart';
 import 'package:islami/utils/arabic_search.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,6 +101,104 @@ void main() {
           expect(times[i].time.isAfter(times[i - 1].time), isTrue, reason: city.id);
         }
       }
+    });
+  });
+
+  group('reading place', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    Future<BookmarksProvider> reopen() async {
+      final places = BookmarksProvider();
+      await places.load();
+      return places;
+    }
+
+    test('every surah keeps its own place, also after a restart', () async {
+      final places = await reopen();
+      expect(places.lastRead, isNull);
+      await places.saveLastRead((surah: 2, ayah: 120));
+      await places.saveLastRead((surah: 18, ayah: 10));
+      final saved = await reopen();
+      expect(saved.lastRead, (surah: 18, ayah: 10));
+      expect(saved.ayahIn(2), 120);
+    });
+
+    test('a finished surah starts over and hands over to the next one', () async {
+      final places = await reopen();
+      await places.saveLastRead((surah: 18, ayah: 100));
+      await places.finishSurah(18);
+      final saved = await reopen();
+      expect(saved.ayahIn(18), 1);
+      expect(saved.lastRead, (surah: 19, ayah: 1));
+    });
+
+    test('a bookmark stays until another one is saved', () async {
+      final places = await reopen();
+      await places.saveBookmark((surah: 2, ayah: 45));
+      await places.saveLastRead((surah: 2, ayah: 60));
+      expect((await reopen()).bookmark, (surah: 2, ayah: 45));
+    });
+
+    testWidgets('the Mushaf opens on the saved ayah and follows scrolling', (tester) async {
+      final surah = await tester.runAsync(() async {
+        // Only read the assets here: inside the test's fake clock they never arrive.
+        await QuranDataService.instance.loadSurahText(2);
+        return (await QuranDataService.instance.loadSurahMeta())[1];
+      });
+      final places = BookmarksProvider();
+      Future<void> open(int ayah) async {
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider.value(value: places),
+          ],
+          child: MaterialApp(
+            home: SurahReadingPage(key: UniqueKey(), surah: surah!, startAyah: ayah),
+          ),
+        ));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<int> markedAyah() async {
+        await tester.tap(find.byTooltip(const AppStrings('en').bookmark));
+        await tester.pump();
+        return places.bookmark!.ayah;
+      }
+
+      for (final ayah in [1, 3, 120, 150, 255, 282]) {
+        await open(ayah);
+        expect(await markedAyah(), ayah);
+      }
+
+      await open(150);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2500));
+      await tester.pump(const Duration(seconds: 1));
+      expect(places.lastRead!.surah, 2);
+      expect(places.lastRead!.ayah, greaterThan(150));
+      final forward = places.lastRead!.ayah;
+      await open(forward);
+      expect(await markedAyah(), forward);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 5000));
+      await tester.pump(const Duration(seconds: 1));
+      expect(places.lastRead!.ayah, lessThan(150));
+
+      // Reaching the end hands over to the next surah.
+      await open(282);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -20000));
+      await tester.pump(const Duration(seconds: 1));
+      expect(places.lastRead, (surah: 3, ayah: 1));
+      expect(places.ayahIn(2), 1);
+
+      // Larger text keeps the same ayah on top.
+      await open(200);
+      await tester.tap(find.byIcon(Icons.text_increase));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(await markedAyah(), 200);
     });
   });
 }

@@ -2,4 +2,4 @@
 <!-- Only referenced by name at runtime, so the release shrinker would drop them.
      Without audio_service_* the playback service throws and never reaches the foreground. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_notification,@drawable/audio_service_*,@mipmap/ic_launcher" />
+    tools:keep="@drawable/ic_notification,@drawable/audio_service_*,@raw/adhan,@mipmap/ic_launcher" />

@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-ios:
     runs-on: macos-latest
@@ -38,10 +41,16 @@ jobs:
           zip -qr -1 islami_unsigned.ipa Payload
           ls -lh islami_unsigned.ipa
 
-      - name: Upload unsigned IPA artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: islami-unsigned-ipa
-          path: islami_unsigned.ipa
-          compression-level: 0
-          retention-days: 14
+      # One release per version; a later build of the same version replaces its file.
+      - name: Publish the iPhone release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)
+          tag="v$version-iphone"
+          file="Islami-iPhone-$version.ipa"
+          mv islami_unsigned.ipa "$file"
+          gh release view "$tag" > /dev/null 2>&1 ||
+            gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+              --title "إسلامي $version للآيفون" --notes-file .github/release_notes_iphone.md
+          gh release upload "$tag" "$file" --clobber

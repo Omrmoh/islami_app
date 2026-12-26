@@ -57,7 +57,13 @@ class AppStrings {
   String get mushafTitle => isAr ? 'المصحف الشريف' : 'Written Quran';
   String get fontSize => isAr ? 'حجم الخط' : 'Font Size';
   String get bookmark => isAr ? 'حفظ علامة' : 'Bookmark';
-  String get bookmarked => isAr ? 'تم حفظ العلامة' : 'Bookmarked';
+  String bookmarkedAt(int ayah) =>
+      isAr ? 'تم حفظ العلامة عند آية $ayah' : 'Bookmarked at ayah $ayah';
+  String get continueReading => isAr ? 'أكمل القراءة' : 'Continue reading';
+  String get savedBookmark => isAr ? 'العلامة المحفوظة' : 'Saved bookmark';
+  String surahAndAyah(String surah, int ayah) => isAr ? '$surah • آية $ayah' : '$surah • ayah $ayah';
+  String stoppedAt(int ayah) => isAr ? 'وقفت عند آية $ayah' : 'Stopped at ayah $ayah';
+  String get fromTheStart => isAr ? 'من الأول' : 'From the start';
 
   // Books & Adhkar Library
   String get booksTitle => isAr ? 'الكتب والأذكار' : 'Books & Adhkar';

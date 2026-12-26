@@ -87,11 +87,12 @@ class PrayerService {
     await initNotifications();
     await _notifications.cancelAll();
 
+    final android = _notifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    // Android never changes the sound of an existing channel, so the old one is replaced.
+    await android?.deleteNotificationChannel('islami_adhan_channel');
     // Inexact alarms can arrive several minutes late while the phone is asleep.
-    final canBeExact = await _notifications
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-            ?.canScheduleExactNotifications() ??
-        false;
+    final canBeExact = await android?.canScheduleExactNotifications() ?? false;
 
     final now = DateTime.now();
     final entries = [
@@ -112,16 +113,16 @@ class PrayerService {
       final body = isAr ? 'حي على الصلاة • حي على الفلاح' : 'Allahu Akbar • Come to prayer';
 
       const androidDetails = AndroidNotificationDetails(
-        'islami_adhan_channel',
-        'Adhan Notifications',
-        channelDescription: 'Local offline prayer time notifications',
+        'islami_adhan_makkah',
+        'الأذان',
+        channelDescription: 'Adhan at prayer times',
         importance: Importance.max,
         priority: Priority.high,
-        playSound: true,
-        // To use a custom adhan.mp3, drop it in android/app/src/main/res/raw/adhan.mp3
-        // and uncomment: sound: RawResourceAndroidNotificationSound('adhan'),
+        // android/app/src/main/res/raw/adhan.mp3, stops when the notification is dismissed
+        sound: RawResourceAndroidNotificationSound('adhan'),
       );
-      const iosDetails = DarwinNotificationDetails(presentSound: true);
+      // ios/Runner/adhan.caf. iOS plays at most 30 seconds, so it holds the opening takbirs.
+      const iosDetails = DarwinNotificationDetails(presentSound: true, sound: 'adhan.caf');
 
       final tzTime = tz.TZDateTime.from(scheduled, tz.local);
       await _notifications.zonedSchedule(
