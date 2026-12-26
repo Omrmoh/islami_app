@@ -58,6 +58,10 @@ class BundledAudioService {
 
   bool hasSurah(ReciterId reciter, int surah) => _assets.contains(surahAsset(reciter, surah));
 
+  /// The light version of the app ships fewer reciters than the full one.
+  List<ReciterId> get reciters =>
+      [for (final r in ReciterId.values) if (surahCount(r) > 0) r];
+
   int surahCount(ReciterId reciter) =>
       _assets.where((a) => a.startsWith('$root/quran/${reciter.name}/')).length;
 

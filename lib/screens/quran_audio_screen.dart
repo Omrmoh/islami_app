@@ -15,7 +15,7 @@ class QuranAudioScreen extends StatefulWidget {
 }
 
 class _QuranAudioScreenState extends State<QuranAudioScreen> {
-  ReciterId _reciter = ReciterId.maher;
+  ReciterId _reciter = BundledAudioService.instance.reciters.first;
   List<SurahMeta> _surahs = [];
   String _query = '';
 
@@ -73,7 +73,7 @@ class _QuranAudioScreenState extends State<QuranAudioScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               ),
               selectedItemBuilder: (_) => [
-                for (final r in ReciterId.values)
+                for (final r in bundle.reciters)
                   Text(
                     r.fullName(s.isAr),
                     overflow: TextOverflow.ellipsis,
@@ -81,7 +81,7 @@ class _QuranAudioScreenState extends State<QuranAudioScreen> {
                   ),
               ],
               items: [
-                for (final r in ReciterId.values)
+                for (final r in bundle.reciters)
                   DropdownMenuItem(
                     value: r,
                     child: Padding(

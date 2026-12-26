@@ -38,5 +38,7 @@ flutter build apk --release --target-platform android-arm64,android-arm
 ```
 الصوتيات مدمجة فحجم التطبيق كبير. مع `--split-per-abi` كل نسخة بتكرر نفس الصوتيات.
 
+**النسخة الخفيفة (قارئ واحد):** احذف سطور القراء اللي مش محتاجهم (`assets/audio/quran/...`) من `pubspec.yaml` قبل البناء، ورجّعها بعده. التطبيق بيعرض القراء الموجودين فيه بس.
+
 ## الملفات الصوتية
 راجع `assets/audio/README_AUDIO.txt` لأماكن الملفات وأسمائها. تلاوة الحصري (رواية حفص) من نسخة mp3quran.net المنشورة في `DiaaElberry/ekhtem-quran-audio` (إصدار `husary-hafs-v2`). أذكار الصباح بصوت مشاري العفاسي، وأذكار المساء من تسجيل حصن المسلم بصوت حمد الدريهم من `YousefAsalya/Islamic-Pro-azkar-API`. فولدر `quran/` فيه الملفات الأصلية فقط ولا يدخل في التطبيق.
