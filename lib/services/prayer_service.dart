@@ -91,6 +91,10 @@ class PrayerService {
   /// 12 days x 5 prayers stays below the iOS limit of 64 pending notifications.
   static const int _daysAhead = 12;
 
+  /// Delivered adhan notifications clear themselves after this long so they
+  /// don't pile up in the shade (the sound has long finished by then).
+  static const Duration _notificationTimeout = Duration(minutes: 30);
+
   Future<void> scheduleDailyAdhan({
     required CityPreset city,
     required Map<String, bool> enabledPrayers,
@@ -133,6 +137,8 @@ class PrayerService {
         priority: Priority.high,
         // android/app/src/main/res/raw/adhan.mp3, stops when the notification is dismissed
         sound: const RawResourceAndroidNotificationSound('adhan'),
+        // Auto-clear the notification after a while so they don't accumulate.
+        timeoutAfter: _notificationTimeout.inMilliseconds,
         // A one-tap "Stop adhan" button right on the notification.
         actions: <AndroidNotificationAction>[
           AndroidNotificationAction(
