@@ -41,9 +41,12 @@ class BooksService {
       }
     }
 
-    final assetPath = bookId == 'riyad'
-        ? 'assets/data/riyad_al_salihin.json'
-        : 'assets/data/maqalid.json';
+    const assetByBook = {
+      'riyad': 'assets/data/riyad_al_salihin.json',
+      'maqalid': 'assets/data/maqalid.json',
+      'ruqyah': 'assets/data/ruqyah.json',
+    };
+    final assetPath = assetByBook[bookId] ?? 'assets/data/maqalid.json';
     final raw = await rootBundle.loadString(assetPath);
     final map = jsonDecode(raw) as Map<String, dynamic>;
     return IslamicBook.fromJson(bookId, map);

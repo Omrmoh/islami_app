@@ -42,6 +42,18 @@ class BooksLibraryScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          _BookCard(
+            icon: Icons.shield_moon_rounded,
+            title: s.ruqyahBook,
+            subtitle: s.ruqyahSubtitle,
+            color: const Color(0xFF0F6B50),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const BookReaderScreen(bookId: 'ruqyah'),
+              ),
+            ),
+          ),
           const SizedBox(height: 22),
           Text(
             s.isAr ? 'أذكار الصباح والمساء' : 'Morning & Evening Adhkar',

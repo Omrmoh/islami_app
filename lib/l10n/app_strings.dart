@@ -71,6 +71,8 @@ class AppStrings {
   String get riyadAuthor => isAr ? 'الإمام النووي' : 'Imam Al-Nawawi';
   String get maqalidBook => isAr ? 'مقاليد السماوات والأرض' : 'Maqalid al-Samawat wal-Ard';
   String get maqalidSubtitle => isAr ? 'محمد يونس البالنبوري' : 'Muhammad Yunus al-Balanburi';
+  String get ruqyahBook => isAr ? 'الرقية الشرعية والتحصينات' : 'Ruqyah & Fortifications';
+  String get ruqyahSubtitle => isAr ? 'رقية وتحصينات وأذكار — تُقرأ صباحًا ومساءً' : 'Ruqyah, fortifications & adhkar';
   String get importBookFile => isAr ? 'استيراد نسخة الكتاب (.txt / .json)' : 'Import Book Copy (.txt / .json)';
   String get importFailed => isAr
       ? 'تعذر فتح الملف. اختر ملف .txt أو .json فيه نص الكتاب.'
