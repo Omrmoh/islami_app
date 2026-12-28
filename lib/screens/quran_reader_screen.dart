@@ -194,11 +194,15 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
   int _anchor = 0;
   bool _placed = false;
   bool _userScrolled = false;
+  List<SurahMeta> _allSurahs = const [];
 
   @override
   void initState() {
     super.initState();
     _loadText();
+    QuranDataService.instance.loadSurahMeta().then((m) {
+      if (mounted) _allSurahs = m;
+    });
   }
 
   @override
@@ -323,6 +327,38 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
     _goTo(ayah);
   }
 
+  /// Swiping left opens the next surah, swiping right the previous one, so the
+  /// reader turns pages without going back to the list. delta is +1 or -1.
+  void _goToAdjacentSurah(int delta) {
+    final target = widget.surah.number + delta;
+    if (target < 1 || target > 114 || _allSurahs.length < target) return;
+    _savePlace();
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => SurahReadingPage(surah: _allSurahs[target - 1]),
+        transitionDuration: const Duration(milliseconds: 240),
+        reverseTransitionDuration: Duration.zero,
+        transitionsBuilder: (_, anim, __, child) => SlideTransition(
+          // The new surah slides in from the side the finger moved towards.
+          position: anim.drive(
+            Tween(begin: Offset(delta.toDouble(), 0), end: Offset.zero)
+                .chain(CurveTween(curve: Curves.easeOut)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  void _onHorizontalSwipe(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v < -250) {
+      _goToAdjacentSurah(1); // swiped left -> next surah
+    } else if (v > 250) {
+      _goToAdjacentSurah(-1); // swiped right -> previous surah
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -360,11 +396,15 @@ class _SurahReadingPageState extends State<SurahReadingPage> {
         ),
         body: _paragraphs == null
             ? const Center(child: CircularProgressIndicator())
-            : SafeArea(
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  // Hidden for the one frame before the right line is in place.
-                  child: Opacity(opacity: _placed ? 1 : 0, child: _text(_paragraphs!)),
+            : GestureDetector(
+                // Horizontal drags turn the surah; vertical ones still scroll.
+                onHorizontalDragEnd: _onHorizontalSwipe,
+                child: SafeArea(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    // Hidden for the one frame before the right line is in place.
+                    child: Opacity(opacity: _placed ? 1 : 0, child: _text(_paragraphs!)),
+                  ),
                 ),
               ),
       ),

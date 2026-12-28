@@ -201,4 +201,54 @@ void main() {
       expect(await markedAyah(), 200);
     });
   });
+
+  group('swiping the Mushaf', () {
+    testWidgets('turns to the next and previous surah', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      // Warm the caches so the reading page loads synchronously under the fake clock.
+      final metas = (await tester.runAsync(() async {
+        for (final n in [1, 2, 3]) {
+          await QuranDataService.instance.loadSurahText(n);
+        }
+        return QuranDataService.instance.loadSurahMeta();
+      }))!;
+      final places = BookmarksProvider();
+
+      Future<void> open(int index) async {
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider.value(value: places),
+          ],
+          child: MaterialApp(
+            home: SurahReadingPage(key: UniqueKey(), surah: metas[index]),
+          ),
+        ));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      String titleOf(int index) => metas[index].nameEn; // en by default in tests
+
+      await open(1); // surah 2
+      expect(find.text(titleOf(1)), findsOneWidget);
+
+      // Swipe left -> the next surah.
+      await tester.fling(find.byType(CustomScrollView), const Offset(-500, 0), 1200);
+      await tester.pumpAndSettle();
+      expect(find.text(titleOf(2)), findsOneWidget);
+
+      // Swipe right -> the previous surah.
+      await tester.fling(find.byType(CustomScrollView), const Offset(500, 0), 1200);
+      await tester.pumpAndSettle();
+      expect(find.text(titleOf(1)), findsOneWidget);
+
+      // The first surah does not page back past itself.
+      await open(0); // surah 1
+      await tester.fling(find.byType(CustomScrollView), const Offset(500, 0), 1200);
+      await tester.pumpAndSettle();
+      expect(find.text(titleOf(0)), findsOneWidget);
+    });
+  });
 }
