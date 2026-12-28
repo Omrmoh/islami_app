@@ -77,6 +77,26 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
     });
   }
 
+  /// Swiping left opens the next chapter, right the previous one, so the book
+  /// turns pages without reopening the chapter list. delta is +1 or -1.
+  void _turnChapter(int delta) {
+    final book = _book;
+    // No paging while a search is filtering results across the whole book.
+    if (book == null || _search.trim().isNotEmpty) return;
+    final next = _selectedChapter + delta;
+    if (next < 0 || next >= book.chapters.length) return;
+    setState(() => _selectedChapter = next);
+  }
+
+  void _onHorizontalSwipe(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v < -250) {
+      _turnChapter(1); // swiped left -> next chapter
+    } else if (v > 250) {
+      _turnChapter(-1); // swiped right -> previous chapter
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -193,7 +213,11 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
               ),
             ),
             Expanded(
-              child: ListView.builder(
+              child: GestureDetector(
+                // Horizontal drags turn the chapter; vertical ones still scroll.
+                onHorizontalDragEnd: _onHorizontalSwipe,
+                behavior: HitTestBehavior.opaque,
+                child: ListView.builder(
                 // A new chapter or search starts from the top.
                 key: ValueKey('$_selectedChapter|$query'),
                 padding: const EdgeInsets.all(16),
@@ -232,6 +256,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                     ),
                   );
                 },
+                ),
               ),
             ),
           ],
