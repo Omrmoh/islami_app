@@ -62,50 +62,41 @@ class _QuranAudioScreenState extends State<QuranAudioScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: DropdownButtonFormField<ReciterId>(
-              value: _reciter,
-              isExpanded: true,
-              // Default item height clips the two-line entries at large font sizes.
-              itemHeight: null,
-              decoration: InputDecoration(
-                labelText: s.chooseReciter,
-                prefixIcon: const Icon(Icons.record_voice_over),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              selectedItemBuilder: (_) => [
-                for (final r in bundle.reciters)
-                  Text(
-                    r.fullName(s.isAr),
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-              ],
-              items: [
-                for (final r in bundle.reciters)
-                  DropdownMenuItem(
-                    value: r,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            r.fullName(s.isAr),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '${bundle.surahCount(r)} ${s.surahsReady}',
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.record_voice_over),
+                      const SizedBox(width: 8),
+                      Text(
+                        s.chooseReciter,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+                SizedBox(
+                  height: 94,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final r in bundle.reciters)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 10),
+                          child: _ReciterChoice(
+                            name: r.fullName(s.isAr),
+                            subtitle: '${bundle.surahCount(r)} ${s.surahsReady}',
+                            selected: r == _reciter,
+                            onTap: () => setState(() => _reciter = r),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
-              onChanged: (v) {
-                if (v != null) setState(() => _reciter = v);
-              },
             ),
           ),
           Padding(
@@ -168,6 +159,80 @@ class _QuranAudioScreenState extends State<QuranAudioScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _ReciterChoice extends StatelessWidget {
+  final String name;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ReciterChoice({
+    required this.name,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        width: 190,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primary : scheme.primary.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.primary.withOpacity(0.30),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  selected ? Icons.check_circle : Icons.account_circle,
+                  color: selected ? scheme.onPrimary : scheme.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? scheme.onPrimary : scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 13,
+                color: selected
+                    ? scheme.onPrimary.withOpacity(0.9)
+                    : scheme.onSurface.withOpacity(0.7),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
