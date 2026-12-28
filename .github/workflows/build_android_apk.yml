@@ -40,7 +40,19 @@ jobs:
         run: sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g/' android/gradle.properties
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/android_build.log"
+
+      - name: Upload the build log on failure (public, for debugging)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 120000 "$RUNNER_TEMP/android_build.log" > ci-build-error.txt || true
+          gh release view ci-logs > /dev/null 2>&1 || \
+            gh release create ci-logs --prerelease --title "CI build logs" --notes "Latest CI build log tail for debugging."
+          gh release upload ci-logs ci-build-error.txt --clobber
 
       # One release per version; a later build of the same version replaces its file.
       - name: Publish the Android release
