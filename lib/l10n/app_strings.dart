@@ -70,6 +70,8 @@ class AppStrings {
   String get riyadBook => isAr ? 'رياض الصالحين' : 'Riyad al-Salihin';
   String get riyadAuthor => isAr ? 'الإمام النووي' : 'Imam Al-Nawawi';
   String get maqalidBook => isAr ? 'مقاليد السماوات والأرض' : 'Maqalid al-Samawat wal-Ard';
+  String get stopAdhan => isAr ? 'إيقاف الأذان' : 'Stop adhan';
+  String get adhanStopped => isAr ? 'تم إيقاف الأذان' : 'Adhan stopped';
   String get maqalidSubtitle => isAr ? 'محمد يونس البالنبوري' : 'Muhammad Yunus al-Balanburi';
   String get ruqyahBook => isAr ? 'الرقية الشرعية والتحصينات' : 'Ruqyah & Fortifications';
   String get ruqyahSubtitle => isAr ? 'رقية وتحصينات وأذكار — تُقرأ صباحًا ومساءً' : 'Ruqyah, fortifications & adhkar';

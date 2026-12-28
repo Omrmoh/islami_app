@@ -97,6 +97,18 @@ class _PrayerHomeScreenState extends State<PrayerHomeScreen> {
         title: Text(s.appName),
         actions: [
           IconButton(
+            tooltip: s.stopAdhan,
+            icon: const Icon(Icons.notifications_off, size: 28),
+            onPressed: () async {
+              await PrayerService.instance.stopActiveAdhan();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(s.adhanStopped)),
+                );
+              }
+            },
+          ),
+          IconButton(
             tooltip: s.appearance,
             icon: Icon(
               settings.themeMode == ThemeMode.dark ? Icons.light_mode : Icons.dark_mode,

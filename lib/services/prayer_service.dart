@@ -37,6 +37,19 @@ class PrayerService {
         ?.requestNotificationsPermission();
   }
 
+  /// Stops an adhan that is sounding right now by dismissing the shown
+  /// notification. Leaves the prayers still scheduled ahead untouched.
+  Future<void> stopActiveAdhan() async {
+    await initNotifications();
+    final android = _notifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final active = await android?.getActiveNotifications() ?? const [];
+    for (final n in active) {
+      final nid = n.id;
+      if (nid != null) await _notifications.cancel(nid);
+    }
+  }
+
   List<PrayerEntry> calculateToday(CityPreset city) => calculateFor(city, DateTime.now());
 
   List<PrayerEntry> calculateFor(CityPreset city, DateTime day) {
@@ -112,14 +125,22 @@ class PrayerService {
       final title = isAr ? 'حان وقت صلاة $name' : 'Time for $name Prayer';
       final body = isAr ? 'حي على الصلاة • حي على الفلاح' : 'Allahu Akbar • Come to prayer';
 
-      const androidDetails = AndroidNotificationDetails(
+      final androidDetails = AndroidNotificationDetails(
         'islami_adhan_makkah',
         'الأذان',
         channelDescription: 'Adhan at prayer times',
         importance: Importance.max,
         priority: Priority.high,
         // android/app/src/main/res/raw/adhan.mp3, stops when the notification is dismissed
-        sound: RawResourceAndroidNotificationSound('adhan'),
+        sound: const RawResourceAndroidNotificationSound('adhan'),
+        // A one-tap "Stop adhan" button right on the notification.
+        actions: <AndroidNotificationAction>[
+          AndroidNotificationAction(
+            'stop_adhan',
+            isAr ? 'إيقاف الأذان' : 'Stop adhan',
+            cancelNotification: true,
+          ),
+        ],
       );
       // ios/Runner/adhan.caf. iOS plays at most 30 seconds, so it holds the opening takbirs.
       const iosDetails = DarwinNotificationDetails(presentSound: true, sound: 'adhan.caf');
@@ -130,7 +151,7 @@ class PrayerService {
         title,
         body,
         tzTime,
-        const NotificationDetails(android: androidDetails, iOS: iosDetails),
+        NotificationDetails(android: androidDetails, iOS: iosDetails),
         androidScheduleMode: canBeExact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
